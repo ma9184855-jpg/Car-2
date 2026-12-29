@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Flag
@@ -145,9 +146,9 @@ fun MainMenuOverlay(
                     )
                 }
                 Text(
-                    text = "LVL ${hud.currentLevel.id} · ${hud.currentLevel.title.uppercase()}",
+                    text = "LVL ${hud.currentLevel.id} · ${hud.effectiveDifficulty.label}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = SpeedAmber
+                    color = Color(hud.effectiveDifficulty.accentHex)
                 )
             }
 
@@ -283,7 +284,7 @@ fun RaceResultsOverlay(
     onMainMenu: () -> Unit
 ) {
     val suffix = when (hud.racePosition) { 1 -> "ST"; 2 -> "ND"; 3 -> "RD"; else -> "TH" }
-    val unlockCutoff = if (hud.difficulty == com.example.game.sim.DifficultyLevel.HARD) 4 else 3
+    val unlockCutoff = if (hud.effectiveDifficulty.ordinal >= com.example.game.sim.DifficultyLevel.HARD.ordinal) 4 else 3
     val hasNext = hud.currentLevel.id < RaceLevels.all.size && hud.racePosition <= unlockCutoff
 
     Box(
@@ -300,6 +301,7 @@ fun RaceResultsOverlay(
                 .clip(RoundedCornerShape(22.dp))
                 .background(ObsidianCard)
                 .border(1.5.dp, SpeedAmber.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -318,14 +320,14 @@ fun RaceResultsOverlay(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(hud.difficulty.accentHex).copy(alpha = 0.2f))
-                    .border(1.dp, Color(hud.difficulty.accentHex), RoundedCornerShape(8.dp))
+                    .background(Color(hud.effectiveDifficulty.accentHex).copy(alpha = 0.2f))
+                    .border(1.dp, Color(hud.effectiveDifficulty.accentHex), RoundedCornerShape(8.dp))
                     .padding(horizontal = 10.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = hud.difficulty.label,
+                    text = hud.effectiveDifficulty.label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(hud.difficulty.accentHex)
+                    color = Color(hud.effectiveDifficulty.accentHex)
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -346,6 +348,99 @@ fun RaceResultsOverlay(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 StatTile(stringResource(R.string.label_top_speed), "${hud.topSpeedKmh} KM/H", NitroCyan)
                 StatTile("LAPS", "${hud.totalLaps}", SpeedAmber)
+            }
+            if (hud.bestSectorSplits.any { it > 0f }) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x660B1726))
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    hud.bestSectorSplits.take(3).forEachIndexed { idx, t ->
+                        Text(
+                            text = if (t > 0f) "S${idx + 1} ${String.format("%.1fs", t)}" else "S${idx + 1} --",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = NitroCyan
+                        )
+                    }
+                }
+            }
+
+            if (hud.leaderboard.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(148.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x8807101C))
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        items(hud.leaderboard.size) { idx ->
+                            val entry = hud.leaderboard[idx]
+                            val dotColor = if (entry.isPlayer) {
+                                Color(hud.selectedCar.swatchHex)
+                            } else {
+                                val rgb = com.example.game.sim.TrafficColors.rivalPalette[
+                                    entry.colorIndex.coerceIn(0, com.example.game.sim.TrafficColors.rivalPalette.lastIndex)
+                                ]
+                                Color(rgb[0], rgb[1], rgb[2])
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (entry.isPlayer) NitroCyan.copy(alpha = 0.16f) else Color.Transparent)
+                                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "P${entry.rank}",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        color = if (entry.isPlayer) NitroCyan else MutedSlate
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(androidx.compose.foundation.shape.CircleShape)
+                                            .background(dotColor)
+                                    )
+                                    Text(
+                                        text = entry.name,
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontWeight = if (entry.isPlayer) FontWeight.Bold else FontWeight.Normal,
+                                        fontSize = 10.sp,
+                                        color = if (entry.isPlayer) PureWhite else PureWhite.copy(alpha = 0.85f)
+                                    )
+                                }
+                                Text(
+                                    text = if (entry.rank == 1) String.format("%.1fs", entry.finishTimeSec)
+                                    else String.format("+%.1fs", entry.gapSec),
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (entry.isPlayer) GoldRecord else MutedSlate
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             if (hasNext) {

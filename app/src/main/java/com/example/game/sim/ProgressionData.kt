@@ -44,19 +44,42 @@ data class RaceLevel(
 
 object RaceLevels {
     val all: List<RaceLevel> = listOf(
-        RaceLevel(1, "Pacific Dawn", BiomeId.COASTAL_PACIFIC, 2100f, 11, 52f, false, 300, laps = 2, circuitId = 0),
-        RaceLevel(2, "Bayview Sprint", BiomeId.COASTAL_PACIFIC, 3150f, 11, 57f, false, 420, laps = 3, circuitId = 0),
-        RaceLevel(3, "Midnight Grid", BiomeId.NEON_METROPOLIS, 2300f, 11, 61f, false, 550, laps = 2, circuitId = 1),
-        RaceLevel(4, "Neon Overdrive", BiomeId.NEON_METROPOLIS, 3450f, 11, 65f, false, 720, laps = 3, circuitId = 1),
-        RaceLevel(5, "Mesa Run", BiomeId.RED_ROCK_CANYON, 2440f, 11, 64f, false, 800, laps = 2, circuitId = 2),
-        RaceLevel(6, "Canyon Duel", BiomeId.RED_ROCK_CANYON, 3660f, 11, 68f, false, 980, laps = 3, circuitId = 2),
-        RaceLevel(7, "Frostline Pass", BiomeId.ALPINE_PASS, 2560f, 11, 67f, false, 1120, laps = 2, circuitId = 3),
-        RaceLevel(8, "Glacier Apex", BiomeId.ALPINE_PASS, 3840f, 11, 72f, false, 1350, laps = 3, circuitId = 3),
-        RaceLevel(9, "Golden Hour", BiomeId.SUNSET_EXPRESSWAY, 2800f, 11, 74f, false, 1600, laps = 2, circuitId = 4),
-        RaceLevel(10, "Final Horizon", BiomeId.SUNSET_EXPRESSWAY, 4200f, 11, 79f, false, 2200, laps = 3, circuitId = 4)
+        // Easy (Levels 1-3)
+        RaceLevel(1, "Pacific Dawn", BiomeId.COASTAL_PACIFIC, 2100f, 11, 50f, false, 300, laps = 2, circuitId = 0),
+        RaceLevel(2, "Bayview Sprint", BiomeId.COASTAL_PACIFIC, 2100f, 11, 52f, false, 380, laps = 2, circuitId = 0),
+        RaceLevel(3, "Midnight Grid", BiomeId.NEON_METROPOLIS, 2300f, 11, 55f, false, 460, laps = 2, circuitId = 1),
+        // Normal (Levels 4-6)
+        RaceLevel(4, "Neon Overdrive", BiomeId.NEON_METROPOLIS, 3450f, 11, 58f, false, 580, laps = 3, circuitId = 1),
+        RaceLevel(5, "Mesa Run", BiomeId.RED_ROCK_CANYON, 2440f, 11, 60f, false, 680, laps = 2, circuitId = 2),
+        RaceLevel(6, "Canyon Duel", BiomeId.RED_ROCK_CANYON, 3660f, 11, 62f, false, 780, laps = 3, circuitId = 2),
+        // Hard (Levels 7-10)
+        RaceLevel(7, "Frostline Pass", BiomeId.ALPINE_PASS, 2560f, 11, 64f, false, 900, laps = 2, circuitId = 3),
+        RaceLevel(8, "Glacier Apex", BiomeId.ALPINE_PASS, 3840f, 11, 66f, false, 1020, laps = 3, circuitId = 3),
+        RaceLevel(9, "Golden Hour", BiomeId.SUNSET_EXPRESSWAY, 2800f, 11, 68f, false, 1160, laps = 2, circuitId = 4),
+        RaceLevel(10, "Sunset Charge", BiomeId.SUNSET_EXPRESSWAY, 4200f, 11, 70f, false, 1300, laps = 3, circuitId = 4),
+        // Very Hard (Levels 11-15)
+        RaceLevel(11, "Pacific Tempest", BiomeId.COASTAL_PACIFIC, 3150f, 11, 71f, false, 1450, laps = 3, circuitId = 0),
+        RaceLevel(12, "Skyline Rush", BiomeId.NEON_METROPOLIS, 3450f, 11, 72f, false, 1600, laps = 3, circuitId = 1),
+        RaceLevel(13, "Redline Gorge", BiomeId.RED_ROCK_CANYON, 3660f, 11, 73f, false, 1750, laps = 3, circuitId = 2),
+        RaceLevel(14, "Summit Pursuit", BiomeId.ALPINE_PASS, 3840f, 11, 74f, false, 1900, laps = 3, circuitId = 3),
+        RaceLevel(15, "Horizon Clash", BiomeId.SUNSET_EXPRESSWAY, 4200f, 11, 75f, false, 2080, laps = 3, circuitId = 4),
+        // Expert (Levels 16-20)
+        RaceLevel(16, "Coastal Masters", BiomeId.COASTAL_PACIFIC, 4200f, 11, 76f, false, 2250, laps = 4, circuitId = 0),
+        RaceLevel(17, "Metro Circuit", BiomeId.NEON_METROPOLIS, 4600f, 11, 77f, false, 2420, laps = 4, circuitId = 1),
+        RaceLevel(18, "Canyon Apex", BiomeId.RED_ROCK_CANYON, 4880f, 11, 78f, false, 2600, laps = 4, circuitId = 2),
+        RaceLevel(19, "Alpine Endurance", BiomeId.ALPINE_PASS, 5120f, 11, 79f, false, 2800, laps = 4, circuitId = 3),
+        RaceLevel(20, "Twilight GP", BiomeId.SUNSET_EXPRESSWAY, 5600f, 11, 80f, false, 3050, laps = 4, circuitId = 4),
+        // Professional (Levels 21-25)
+        RaceLevel(21, "Pacific Pro GP", BiomeId.COASTAL_PACIFIC, 4200f, 11, 81f, false, 3300, laps = 4, circuitId = 0),
+        RaceLevel(22, "Night Pro Series", BiomeId.NEON_METROPOLIS, 4600f, 11, 82f, false, 3550, laps = 4, circuitId = 1),
+        RaceLevel(23, "Desert Pro Cup", BiomeId.RED_ROCK_CANYON, 4880f, 11, 83f, false, 3850, laps = 4, circuitId = 2),
+        RaceLevel(24, "Glacier Pro Open", BiomeId.ALPINE_PASS, 5120f, 11, 84f, false, 4150, laps = 4, circuitId = 3),
+        RaceLevel(25, "World Championship", BiomeId.SUNSET_EXPRESSWAY, 5600f, 11, 86f, false, 5000, laps = 4, circuitId = 4)
     )
 
     fun byId(id: Int): RaceLevel = all.firstOrNull { it.id == id } ?: all.first()
+
+    fun defaultDifficultyForLevel(levelId: Int): DifficultyLevel = DifficultyLevel.forLevel(levelId)
 }
 
 data class LevelProgress(
@@ -83,8 +106,13 @@ class ProgressStore(context: Context) {
     var controlScheme: ControlScheme = ControlScheme.BUTTONS
     var graphicsTier: GraphicsTier = GraphicsTier.AUTO
     var difficulty: DifficultyLevel = DifficultyLevel.NORMAL
+    var autoDifficulty: Boolean = true
+    var manualTransmission: Boolean = false
+    var steeringAssist: Boolean = false
     var audioMuted: Boolean = false
     var audioVolume: Float = 0.85f
+    var musicMuted: Boolean = false
+    var musicVolume: Float = 0.45f
 
     init {
         load()
@@ -130,8 +158,13 @@ class ProgressStore(context: Context) {
         bestEndlessScore = prefs.getLong("best_score", 0L)
         bestEndlessDistKm = prefs.getFloat("best_dist", 0f)
         twoWayEndless = prefs.getBoolean("two_way", false)
+        autoDifficulty = prefs.getBoolean("auto_difficulty", true)
+        manualTransmission = prefs.getBoolean("manual_transmission", false)
+        steeringAssist = prefs.getBoolean("steering_assist", false)
         audioMuted = prefs.getBoolean("muted", false)
         audioVolume = prefs.getFloat("volume", 0.85f).coerceIn(0f, 1f)
+        musicMuted = prefs.getBoolean("music_muted", false)
+        musicVolume = prefs.getFloat("music_volume", 0.45f).coerceIn(0f, 1f)
 
         val biomeName = prefs.getString("biome", null)
         lockedBiome = BiomeId.entries.firstOrNull { it.name == biomeName }
@@ -162,8 +195,13 @@ class ProgressStore(context: Context) {
         e.putLong("best_score", bestEndlessScore)
         e.putFloat("best_dist", bestEndlessDistKm)
         e.putBoolean("two_way", twoWayEndless)
+        e.putBoolean("auto_difficulty", autoDifficulty)
+        e.putBoolean("manual_transmission", manualTransmission)
+        e.putBoolean("steering_assist", steeringAssist)
         e.putBoolean("muted", audioMuted)
         e.putFloat("volume", audioVolume)
+        e.putBoolean("music_muted", musicMuted)
+        e.putFloat("music_volume", musicVolume)
         e.putString("biome", lockedBiome?.name ?: "")
         e.putString("ctrl", controlScheme.name)
         e.putString("gfx", graphicsTier.name)

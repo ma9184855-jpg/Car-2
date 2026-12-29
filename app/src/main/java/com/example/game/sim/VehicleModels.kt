@@ -159,13 +159,120 @@ enum class DifficultyLevel(
     val label: String,
     val aiSpeedMult: Float,
     val aiAggression: Float,
+    val reactionRate: Float,
+    val cornerSkill: Float,
+    val overtakeSkill: Float,
+    val mistakeRate: Float,
+    val consistency: Float,
+    val comebackStrength: Float,
     val coinMult: Float,
     val nitroRegenMult: Float,
     val accentHex: Long
 ) {
-    EASY("EASY", aiSpeedMult = 0.80f, aiAggression = 0.35f, coinMult = 0.80f, nitroRegenMult = 1.45f, accentHex = 0xFF39E88A),
-    NORMAL("NORMAL", aiSpeedMult = 1.00f, aiAggression = 0.72f, coinMult = 1.00f, nitroRegenMult = 1.00f, accentHex = 0xFF42F5E6),
-    HARD("HARD", aiSpeedMult = 1.14f, aiAggression = 1.00f, coinMult = 1.45f, nitroRegenMult = 0.78f, accentHex = 0xFFFF4D5A)
+    EASY(
+        label = "EASY",
+        aiSpeedMult = 0.78f,
+        aiAggression = 0.30f,
+        reactionRate = 0.55f,
+        cornerSkill = 0.58f,
+        overtakeSkill = 0.45f,
+        mistakeRate = 0.14f,
+        consistency = 0.55f,
+        comebackStrength = 0.35f,
+        coinMult = 0.80f,
+        nitroRegenMult = 1.40f,
+        accentHex = 0xFF39E88A
+    ),
+    NORMAL(
+        label = "NORMAL",
+        aiSpeedMult = 0.88f,
+        aiAggression = 0.52f,
+        reactionRate = 0.70f,
+        cornerSkill = 0.70f,
+        overtakeSkill = 0.62f,
+        mistakeRate = 0.10f,
+        consistency = 0.68f,
+        comebackStrength = 0.55f,
+        coinMult = 1.00f,
+        nitroRegenMult = 1.12f,
+        accentHex = 0xFF42F5E6
+    ),
+    HARD(
+        label = "HARD",
+        aiSpeedMult = 0.96f,
+        aiAggression = 0.70f,
+        reactionRate = 0.82f,
+        cornerSkill = 0.80f,
+        overtakeSkill = 0.76f,
+        mistakeRate = 0.07f,
+        consistency = 0.78f,
+        comebackStrength = 0.72f,
+        coinMult = 1.25f,
+        nitroRegenMult = 0.96f,
+        accentHex = 0xFFFFB020
+    ),
+    VERY_HARD(
+        label = "VERY HARD",
+        aiSpeedMult = 1.02f,
+        aiAggression = 0.82f,
+        reactionRate = 0.90f,
+        cornerSkill = 0.87f,
+        overtakeSkill = 0.85f,
+        mistakeRate = 0.05f,
+        consistency = 0.86f,
+        comebackStrength = 0.85f,
+        coinMult = 1.50f,
+        nitroRegenMult = 0.88f,
+        accentHex = 0xFFFF7A2E
+    ),
+    EXPERT(
+        label = "EXPERT",
+        aiSpeedMult = 1.08f,
+        aiAggression = 0.92f,
+        reactionRate = 0.96f,
+        cornerSkill = 0.93f,
+        overtakeSkill = 0.93f,
+        mistakeRate = 0.03f,
+        consistency = 0.92f,
+        comebackStrength = 0.94f,
+        coinMult = 1.80f,
+        nitroRegenMult = 0.82f,
+        accentHex = 0xFFFF4D5A
+    ),
+    PROFESSIONAL(
+        label = "PRO",
+        aiSpeedMult = 1.13f,
+        aiAggression = 1.00f,
+        reactionRate = 1.00f,
+        cornerSkill = 0.98f,
+        overtakeSkill = 0.99f,
+        mistakeRate = 0.015f,
+        consistency = 0.97f,
+        comebackStrength = 1.00f,
+        coinMult = 2.20f,
+        nitroRegenMult = 0.76f,
+        accentHex = 0xFFD06BFF
+    );
+
+    companion object {
+        fun forLevel(levelId: Int): DifficultyLevel = when {
+            levelId <= 3 -> EASY
+            levelId <= 6 -> NORMAL
+            levelId <= 10 -> HARD
+            levelId <= 15 -> VERY_HARD
+            levelId <= 20 -> EXPERT
+            else -> PROFESSIONAL
+        }
+
+        fun levelTierLabel(levelId: Int): String = when {
+            levelId <= 3 -> "EASY"
+            levelId <= 6 -> "NORMAL"
+            levelId <= 10 -> "HARD"
+            levelId <= 15 -> "VERY HARD"
+            levelId <= 20 -> "EXPERT"
+            else -> "PROFESSIONAL"
+        }
+    }
 }
 
 enum class GameMode {
@@ -210,5 +317,19 @@ object TrafficColors {
         floatArrayOf(0.58f, 0.22f, 0.98f), // 9: Violet Pearl
         floatArrayOf(0.96f, 0.18f, 0.22f), // 10: Corsa Red
         floatArrayOf(0.66f, 0.74f, 0.84f)  // 11: Titanium Silver
+    )
+
+    val rivalNames: Array<String> = arrayOf(
+        "M. VANCE",
+        "K. TANAKA",
+        "L. ROSSI",
+        "A. CHEN",
+        "S. MULLER",
+        "D. SILVA",
+        "N. ALONSO",
+        "R. PATEL",
+        "E. LAURENT",
+        "T. SATO",
+        "J. KOWALSKI"
     )
 }

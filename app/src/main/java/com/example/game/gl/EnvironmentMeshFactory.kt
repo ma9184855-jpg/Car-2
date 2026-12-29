@@ -8,9 +8,9 @@ object EnvironmentMeshFactory {
      */
     fun buildRoadDeck(length: Float = 260f): Mesh {
         val b = MeshBuilder()
-        val asphalt = MatSpec(0.39f, 0.41f, 0.44f, metallic = 0.03f, roughness = 0.64f, surfaceId = 1.0f)
-        val railMetal = MatSpec(0.80f, 0.83f, 0.87f, metallic = 0.72f, roughness = 0.30f)
-        val curbConcrete = MatSpec(0.76f, 0.75f, 0.72f, metallic = 0.0f, roughness = 0.82f)
+        val asphalt = MatSpec(0.30f, 0.32f, 0.35f, metallic = 0.03f, roughness = 0.66f, surfaceId = 1.0f)
+        val railMetal = MatSpec(0.72f, 0.76f, 0.80f, metallic = 0.70f, roughness = 0.32f)
+        val curbConcrete = MatSpec(0.68f, 0.68f, 0.66f, metallic = 0.0f, roughness = 0.82f)
 
         val segments = 34
         val zStart = 30f
@@ -34,6 +34,14 @@ object EnvironmentMeshFactory {
             // Steel W-beam guardrails / FIA barrier tops
             b.addBox(-10.30f, 0.88f, (z0 + z1) * 0.5f, 0.20f, 0.30f, segLen, railMetal)
             b.addBox(10.30f, 0.88f, (z0 + z1) * 0.5f, 0.20f, 0.30f, segLen, railMetal)
+            // Vertical guardrail support posts & subtle reflective marker strips
+            val postZ = (z0 + z1) * 0.5f
+            val postMat = if (i % 2 == 0) MatSpec(0.94f, 0.18f, 0.14f, metallic = 0.12f, roughness = 0.42f, emissive = 0.16f)
+            else MatSpec(0.95f, 0.96f, 0.97f, metallic = 0.12f, roughness = 0.38f, emissive = 0.12f)
+            b.addBox(-10.02f, 0.62f, postZ, 0.10f, 0.68f, 0.22f, railMetal)
+            b.addBox(10.02f, 0.62f, postZ, 0.10f, 0.68f, 0.22f, railMetal)
+            b.addBox(-9.94f, 0.88f, postZ, 0.04f, 0.14f, 0.48f, postMat)
+            b.addBox(9.94f, 0.88f, postZ, 0.04f, 0.14f, 0.48f, postMat)
         }
         return b.build()
     }
@@ -147,19 +155,20 @@ object EnvironmentMeshFactory {
         return b.build()
     }
 
-    /** Overhead highway gantry steel truss */
+    /** Sleek open steel overhead racing bridge with glowing guide chevrons (never blocks horizon!) */
     fun buildOverheadGantry(): Mesh {
         val b = MeshBuilder()
-        val steel = MatSpec(0.42f, 0.46f, 0.52f, metallic = 0.72f, roughness = 0.40f)
-        val signBg = MatSpec(0.05f, 0.36f, 0.24f, metallic = 0.15f, roughness = 0.45f)
-        val trim = MatSpec(0.92f, 0.94f, 0.96f, metallic = 0.2f, roughness = 0.4f, emissive = 0.35f)
-        b.addBox(-10.4f, 4.6f, 0f, 0.58f, 9.2f, 0.58f, steel)
-        b.addBox(10.4f, 4.6f, 0f, 0.58f, 9.2f, 0.58f, steel)
-        b.addBox(0f, 8.7f, 0f, 21.6f, 0.62f, 0.68f, steel)
-        // Sign panel
-        b.addBox(0f, 8.4f, 0.42f, 12.6f, 2.25f, 0.20f, signBg)
-        b.addBox(0f, 9.52f, 0.46f, 12.7f, 0.12f, 0.22f, trim)
-        b.addBox(0f, 7.28f, 0.46f, 12.7f, 0.12f, 0.22f, trim)
+        val steel = MatSpec(0.34f, 0.38f, 0.44f, metallic = 0.76f, roughness = 0.34f)
+        val accent = MatSpec(0.10f, 0.86f, 0.96f, metallic = 0.15f, roughness = 0.18f, emissive = 1.15f)
+        val marker = MatSpec(1.0f, 0.68f, 0.14f, metallic = 0.10f, roughness = 0.20f, emissive = 0.95f)
+        b.addBox(-10.5f, 4.9f, 0f, 0.48f, 9.8f, 0.48f, steel)
+        b.addBox(10.5f, 4.9f, 0f, 0.48f, 9.8f, 0.48f, steel)
+        b.addBox(0f, 9.55f, 0f, 21.6f, 0.42f, 0.46f, steel)
+        b.addBox(0f, 9.30f, 0.24f, 18.8f, 0.12f, 0.12f, accent)
+        // Compact racing lane guide beacons instead of a solid sky-blocking sign
+        b.addBox(-5.6f, 9.55f, 0.28f, 1.4f, 0.22f, 0.12f, marker)
+        b.addBox(0f, 9.55f, 0.28f, 1.8f, 0.22f, 0.12f, accent)
+        b.addBox(5.6f, 9.55f, 0.28f, 1.4f, 0.22f, 0.12f, marker)
         return b.build()
     }
 
@@ -206,10 +215,10 @@ object EnvironmentMeshFactory {
         val b = MeshBuilder()
         val lineMat = MatSpec(0.95f, 0.96f, 0.96f, metallic = 0.0f, roughness = 0.60f, emissive = 0.14f)
         val redAccent = MatSpec(0.94f, 0.16f, 0.14f, metallic = 0.0f, roughness = 0.55f, emissive = 0.16f)
-        // Staggered 2x6 rows matching GameEngine 12-car grid: P1 (-2.75, -66m) .. P12 player (+2.75, 0m)
+        // Staggered 2x6 rows matching GameEngine 12-car grid: P1 (-3.1, -88m) .. P12 player (+3.1, 0m)
         for (idx in 0 until 12) {
-            val cx = if (idx % 2 == 0) -2.75f else 2.75f
-            val cz = -((11 - idx) * 6.0f)
+            val cx = if (idx % 2 == 0) -3.1f else 3.1f
+            val cz = -((11 - idx) * 8.0f)
             // Front braking bar + left/right bracket ticks
             b.addBox(cx, 0.022f, cz - 2.35f, 2.6f, 0.015f, 0.22f, lineMat)
             b.addBox(cx - 1.24f, 0.022f, cz - 1.1f, 0.18f, 0.015f, 2.5f, lineMat)
@@ -217,15 +226,15 @@ object EnvironmentMeshFactory {
             // Small red grid position stripe
             b.addBox(cx, 0.024f, cz - 2.02f, 1.4f, 0.015f, 0.14f, redAccent)
         }
-        // Crisp painted checkered start/finish line right ahead of P1 (-70.0m)
+        // Crisp painted checkered start/finish line right ahead of P1 (-92.0m)
         val whiteSq = MatSpec(0.96f, 0.97f, 0.98f, metallic = 0.02f, roughness = 0.48f, emissive = 0.08f)
         val blackSq = MatSpec(0.08f, 0.09f, 0.11f, metallic = 0.04f, roughness = 0.65f)
         val laneCols = 18
         val rw = 16.4f / laneCols
         for (c in 0 until laneCols) {
             val x = -8.2f + rw * (c + 0.5f)
-            b.addBox(x, 0.026f, -70.5f, rw, 0.018f, 0.85f, if (c % 2 == 0) whiteSq else blackSq)
-            b.addBox(x, 0.026f, -69.65f, rw, 0.018f, 0.85f, if (c % 2 == 0) blackSq else whiteSq)
+            b.addBox(x, 0.026f, -92.5f, rw, 0.018f, 0.85f, if (c % 2 == 0) whiteSq else blackSq)
+            b.addBox(x, 0.026f, -91.65f, rw, 0.018f, 0.85f, if (c % 2 == 0) blackSq else whiteSq)
         }
         return b.build()
     }

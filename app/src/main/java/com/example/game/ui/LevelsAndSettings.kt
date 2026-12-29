@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
@@ -73,6 +74,7 @@ import com.example.ui.theme.SpeedAmber
 fun LevelsScreen(
     hud: GameHudState,
     onBack: () -> Unit,
+    onToggleAutoDifficulty: (Boolean) -> Unit,
     onSelectDifficulty: (DifficultyLevel) -> Unit,
     onSelectLevel: (Int) -> Unit
 ) {
@@ -115,30 +117,41 @@ fun LevelsScreen(
                 CoinBadge(hud.coins)
             }
 
-            // Difficulty Selector Row (EASY / NORMAL / HARD)
-            Row(
+            // Adaptive Difficulty Selector (AUTO by level + 6 manual tiers)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(ObsidianCard)
                     .border(1.dp, ObsidianBorder, RoundedCornerShape(12.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Column {
-                    Text("DIFFICULTY", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("DIFFICULTY MODE", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
                     Text(
-                        text = "${(hud.difficulty.coinMult * 100).toInt()}% REWARD",
+                        text = if (hud.autoDifficulty) "AUTO BY LEVEL" else "${(hud.difficulty.coinMult * 100).toInt()}% REWARD",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(hud.difficulty.accentHex)
+                        color = if (hud.autoDifficulty) NitroCyan else Color(hud.difficulty.accentHex)
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PillOption("AUTO", hud.autoDifficulty, NitroCyan) {
+                        onToggleAutoDifficulty(true)
+                    }
                     DifficultyLevel.entries.forEach { d ->
-                        PillOption(d.label, hud.difficulty == d, Color(d.accentHex)) {
+                        PillOption(d.label, !hud.autoDifficulty && hud.difficulty == d, Color(d.accentHex)) {
                             onSelectDifficulty(d)
                         }
                     }
@@ -187,12 +200,30 @@ fun LevelsScreen(
                                     color = if (unlocked) PureWhite else MutedSlate
                                 )
                             }
-                            val scaledReward = (lvl.coinReward * hud.difficulty.coinMult).toInt()
-                            Text(
-                                text = "${lvl.biome.label.uppercase()} · ${lvl.laps} LAPS · ${lvl.rivalCount + 1} CARS · +$scaledReward COINS",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MutedSlate
-                            )
+                            val levelTier = RaceLevels.defaultDifficultyForLevel(lvl.id)
+                            val activeDiff = if (hud.autoDifficulty) levelTier else hud.difficulty
+                            val scaledReward = (lvl.coinReward * activeDiff.coinMult).toInt()
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = DifficultyLevel.levelTierLabel(lvl.id),
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (unlocked) Color(levelTier.accentHex) else MutedSlate,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(if (unlocked) Color(levelTier.accentHex).copy(alpha = 0.16f) else Color(0x22FFFFFF))
+                                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                                Text(
+                                    text = "${lvl.biome.label.uppercase()} · ${lvl.laps} LAPS · +$scaledReward",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MutedSlate
+                                )
+                            }
                         }
 
                         if (unlocked) {
@@ -225,13 +256,18 @@ fun LevelsScreen(
 fun SettingsScreen(
     hud: GameHudState,
     onBack: () -> Unit,
+    onToggleAutoDifficulty: (Boolean) -> Unit,
     onSelectDifficulty: (DifficultyLevel) -> Unit,
     onSelectGraphics: (GraphicsTier) -> Unit,
     onSelectControls: (ControlScheme) -> Unit,
+    onToggleManualTransmission: (Boolean) -> Unit,
+    onToggleSteeringAssist: (Boolean) -> Unit,
     onSelectBiome: (BiomeId?) -> Unit,
     onToggleTwoWay: (Boolean) -> Unit,
     onToggleMute: (Boolean) -> Unit,
     onVolumeChange: (Float) -> Unit,
+    onToggleMusicMute: (Boolean) -> Unit,
+    onMusicVolumeChange: (Float) -> Unit,
     onResetProgress: () -> Unit
 ) {
     var confirmReset by remember { mutableStateOf(false) }
@@ -247,7 +283,8 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .widthIn(max = 520.dp)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .align(Alignment.TopCenter),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -274,13 +311,18 @@ fun SettingsScreen(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("RACE DIFFICULTY", style = MaterialTheme.typography.labelLarge, color = Color(hud.difficulty.accentHex))
+                Text(
+                    text = if (hud.autoDifficulty) "RACE DIFFICULTY  (AUTO BY LEVEL)" else "RACE DIFFICULTY  (${hud.difficulty.label})",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (hud.autoDifficulty) NitroCyan else Color(hud.difficulty.accentHex)
+                )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    PillOption("AUTO", hud.autoDifficulty, NitroCyan) { onToggleAutoDifficulty(true) }
                     DifficultyLevel.entries.forEach { d ->
-                        PillOption(d.label, hud.difficulty == d, Color(d.accentHex)) { onSelectDifficulty(d) }
+                        PillOption(d.label, !hud.autoDifficulty && hud.difficulty == d, Color(d.accentHex)) { onSelectDifficulty(d) }
                     }
                 }
 
@@ -302,6 +344,30 @@ fun SettingsScreen(
                     ControlScheme.entries.forEach { cs ->
                         PillOption(cs.label, hud.controlScheme == cs, SpeedAmber) { onSelectControls(cs) }
                     }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("MANUAL GEAR SHIFTING", style = MaterialTheme.typography.labelLarge, color = PureWhite)
+                        Text("Use SHIFT - / + buttons in race HUD", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
+                    }
+                    Switch(checked = hud.manualTransmission, onCheckedChange = onToggleManualTransmission)
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("STEERING ASSIST", style = MaterialTheme.typography.labelLarge, color = PureWhite)
+                        Text("Off = 100% manual steering & full corner force", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
+                    }
+                    Switch(checked = hud.steeringAssist, onCheckedChange = onToggleSteeringAssist)
                 }
 
                 Text("ENDLESS BIOME", style = MaterialTheme.typography.labelLarge, color = PureWhite)
@@ -329,7 +395,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("AUDIO ENABLED", style = MaterialTheme.typography.labelLarge, color = PureWhite)
+                    Text("SFX & ENGINE AUDIO", style = MaterialTheme.typography.labelLarge, color = PureWhite)
                     Switch(checked = !hud.audioMuted, onCheckedChange = { onToggleMute(!it) })
                 }
 
@@ -343,6 +409,28 @@ fun SettingsScreen(
                         value = hud.audioVolume,
                         onValueChange = onVolumeChange,
                         colors = SliderDefaults.colors(thumbColor = SpeedAmber, activeTrackColor = SpeedAmber)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("RACING MUSIC", style = MaterialTheme.typography.labelLarge, color = PureWhite)
+                    Switch(checked = !hud.musicMuted, onCheckedChange = { onToggleMusicMute(!it) })
+                }
+
+                Column {
+                    Text(
+                        text = "MUSIC VOLUME  ${(hud.musicVolume * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MutedSlate
+                    )
+                    Slider(
+                        value = hud.musicVolume,
+                        onValueChange = onMusicVolumeChange,
+                        colors = SliderDefaults.colors(thumbColor = NitroCyan, activeTrackColor = NitroCyan)
                     )
                 }
             }

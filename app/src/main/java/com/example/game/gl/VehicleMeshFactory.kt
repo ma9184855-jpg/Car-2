@@ -125,9 +125,9 @@ object VehicleMeshFactory {
         b.addBox(0f, 0.86f, 2.08f, 1.92f, 0.13f, 0.24f, paint)
         // Recessed full-width dark honeycomb vent fascia
         b.addBox(0f, 0.64f, 2.08f, 1.88f, 0.34f, 0.20f, grilleMesh)
-        // Bold vertical painted center spine dividing left/right vents down to F1 rain light
-        b.addTaperedBox(0f, 0.28f, 0.82f, 2.18f, 0.22f, 0.14f, 0.16f, 0.14f, 0f, paint)
-        b.addBox(0f, 0.34f, 2.25f, 0.12f, 0.16f, 0.04f, rainLightMat) // glowing vertical F1 rain light!
+        // Subtle vertical center aero rib below/above plate + low F1 rain light
+        b.addTaperedBox(0f, 0.28f, 0.42f, 2.13f, 0.16f, 0.12f, 0.14f, 0.12f, 0f, carbonTrim)
+        b.addBox(0f, 0.30f, 2.24f, 0.11f, 0.11f, 0.04f, rainLightMat) // glowing vertical F1 rain light!
 
         // Muscular circular LED halo supercar taillights (left & right outer corners!)
         addRoundTaillight(b, -0.78f, 0.74f, 2.18f)
@@ -136,9 +136,9 @@ object VehicleMeshFactory {
         b.addBox(-0.46f, 0.81f, 2.19f, 0.44f, 0.045f, 0.04f, taillightMat)
         b.addBox(0.46f, 0.81f, 2.19f, 0.44f, 0.045f, 0.04f, taillightMat)
 
-        // Crisp metallic license plate bar
-        b.addBox(0f, 0.48f, 2.21f, 0.66f, 0.16f, 0.05f, plateDarkBorder)
-        b.addBox(0f, 0.48f, 2.23f, 0.58f, 0.11f, 0.03f, plateMat)
+        // Crisp high-contrast rear license plate bar centered cleanly above diffuser
+        b.addBox(0f, 0.56f, 2.22f, 0.74f, 0.18f, 0.05f, plateDarkBorder)
+        b.addBox(0f, 0.56f, 2.25f, 0.66f, 0.13f, 0.03f, plateMat)
 
         // Aggressive carbon-fiber rear diffuser with 4 vertical aero fins
         b.addBox(0f, 0.31f, 2.12f, 1.82f, 0.20f, 0.22f, carbonTrim)
@@ -154,13 +154,13 @@ object VehicleMeshFactory {
             b.addCylinderZ(o.x, o.y, o.z - 0.05f, o.z + 0.015f, o.radius * 0.76f, o.radius * 0.76f, 12, innerSoot, capEnd = true)
         }
 
-        // Optional sculpted swan-neck GT rear wing
+        // Optional sleek low-profile GT rear wing
         if (withWing) {
-            b.addBox(-0.56f, 1.02f, 1.98f, 0.07f, 0.38f, 0.24f, carbonTrim)
-            b.addBox(0.56f, 1.02f, 1.98f, 0.07f, 0.38f, 0.24f, carbonTrim)
-            b.addBox(0f, 1.21f, 2.04f, 2.02f, 0.06f, 0.36f, paint)
-            b.addBox(-1.01f, 1.21f, 2.04f, 0.05f, 0.22f, 0.40f, carbonTrim)
-            b.addBox(1.01f, 1.21f, 2.04f, 0.05f, 0.22f, 0.40f, carbonTrim)
+            b.addBox(-0.54f, 0.99f, 1.98f, 0.05f, 0.28f, 0.18f, carbonTrim)
+            b.addBox(0.54f, 0.99f, 1.98f, 0.05f, 0.28f, 0.18f, carbonTrim)
+            b.addBox(0f, 1.13f, 2.02f, 1.96f, 0.042f, 0.28f, paint)
+            b.addBox(-0.98f, 1.13f, 2.02f, 0.04f, 0.16f, 0.32f, carbonTrim)
+            b.addBox(0.98f, 1.13f, 2.02f, 0.04f, 0.16f, 0.32f, carbonTrim)
         }
         return b.build()
     }

@@ -117,19 +117,25 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                         GamePhase.LEVELS -> LevelsScreen(
                             hud = hud,
                             onBack = { engine.openMainMenu(); syncHud() },
+                            onToggleAutoDifficulty = { auto -> engine.setAutoDifficulty(auto); syncHud() },
                             onSelectDifficulty = { d -> engine.setDifficulty(d); syncHud() },
                             onSelectLevel = { id -> engine.startRace(id); syncHud() }
                         )
                         GamePhase.SETTINGS -> SettingsScreen(
                             hud = hud,
                             onBack = { engine.closeSettings(); syncHud() },
+                            onToggleAutoDifficulty = { auto -> engine.setAutoDifficulty(auto); syncHud() },
                             onSelectDifficulty = { d -> engine.setDifficulty(d); syncHud() },
                             onSelectGraphics = { tier -> engine.setGraphics(tier); syncHud() },
                             onSelectControls = { cs -> progressStore.controlScheme = cs; progressStore.save(); syncHud() },
+                            onToggleManualTransmission = { enabled -> engine.setManualTransmission(enabled); syncHud() },
+                            onToggleSteeringAssist = { enabled -> engine.setSteeringAssist(enabled); syncHud() },
                             onSelectBiome = { b -> progressStore.lockedBiome = b; progressStore.save(); syncHud() },
                             onToggleTwoWay = { tw -> progressStore.twoWayEndless = tw; progressStore.save(); syncHud() },
                             onToggleMute = { m -> progressStore.audioMuted = m; progressStore.save(); syncHud() },
                             onVolumeChange = { v -> engine.setVolume(v); syncHud() },
+                            onToggleMusicMute = { m -> engine.setMusicMuted(m); syncHud() },
+                            onMusicVolumeChange = { v -> engine.setMusicVolume(v); syncHud() },
                             onResetProgress = { progressStore.resetProgress(); engine.openMainMenu(); syncHud() }
                         )
                         GamePhase.COUNTDOWN, GamePhase.PLAYING -> HudOverlay(
@@ -147,7 +153,9 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                                 progressStore.audioMuted = !progressStore.audioMuted
                                 progressStore.save()
                                 syncHud()
-                            }
+                            },
+                            onShiftUp = { engine.shiftUp(); syncHud() },
+                            onShiftDown = { engine.shiftDown(); syncHud() }
                         )
                         GamePhase.PAUSED -> PauseOverlay(
                             hud = hud,

@@ -108,7 +108,9 @@ fun HudOverlay(
     onNitro: (Boolean) -> Unit,
     onPause: () -> Unit,
     onCycleCamera: () -> Unit,
-    onToggleMute: () -> Unit
+    onToggleMute: () -> Unit,
+    onShiftUp: () -> Unit = {},
+    onShiftDown: () -> Unit = {}
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -117,14 +119,35 @@ fun HudOverlay(
             .navigationBarsPadding()
     ) {
         val isCompactPortrait = maxWidth < 520.dp
-        val steerBtnSize = if (isCompactPortrait) 64.dp else 76.dp
-        val wheelSize = if (isCompactPortrait) 118.dp else 138.dp
-        val gasBtnSize = if (isCompactPortrait) 78.dp else 94.dp
-        val brakeBtnSize = if (isCompactPortrait) 62.dp else 72.dp
-        val nosBtnSize = if (isCompactPortrait) 62.dp else 72.dp
-        val handbrakeSize = if (isCompactPortrait) 50.dp else 56.dp
-        val camBtnSize = if (isCompactPortrait) 48.dp else 52.dp
-        val topBtnSize = if (isCompactPortrait) 48.dp else 54.dp
+        val isShortLandscape = !isCompactPortrait && maxHeight < 460.dp
+        val steerBtnSize = when {
+            isCompactPortrait -> 58.dp
+            isShortLandscape -> 66.dp
+            else -> 76.dp
+        }
+        val wheelSize = when {
+            isCompactPortrait -> 108.dp
+            isShortLandscape -> 114.dp
+            else -> 138.dp
+        }
+        val gasBtnSize = when {
+            isCompactPortrait -> 72.dp
+            isShortLandscape -> 78.dp
+            else -> 94.dp
+        }
+        val brakeBtnSize = when {
+            isCompactPortrait -> 56.dp
+            isShortLandscape -> 62.dp
+            else -> 72.dp
+        }
+        val nosBtnSize = when {
+            isCompactPortrait -> 56.dp
+            isShortLandscape -> 58.dp
+            else -> 72.dp
+        }
+        val handbrakeSize = if (isCompactPortrait || isShortLandscape) 48.dp else 56.dp
+        val camBtnSize = if (isCompactPortrait || isShortLandscape) 48.dp else 52.dp
+        val topBtnSize = if (isCompactPortrait || isShortLandscape) 48.dp else 54.dp
 
         // Playable interior Cockpit Windshield, Rearview Mirror, Dashboard & Live Steering Wheel
         if (hud.cameraMode == CameraMode.COCKPIT) {
@@ -148,12 +171,13 @@ fun HudOverlay(
         if (hud.mode == GameMode.RACE && hud.cameraMode != CameraMode.LOW && hud.rivalBadges.isNotEmpty()) {
             val wDp = maxWidth
             val hDp = maxHeight
+            val minTagY = if (isCompactPortrait) 142.dp else 66.dp
             hud.rivalBadges.forEach { badge ->
                 RivalLeaderTag(
                     badge = badge,
                     modifier = Modifier.offset(
-                        x = (wDp * badge.xNorm - 14.dp).coerceIn(8.dp, (wDp - 88.dp).coerceAtLeast(8.dp)),
-                        y = (hDp * badge.yNorm - 46.dp).coerceIn(58.dp, (hDp - 165.dp).coerceAtLeast(58.dp))
+                        x = (wDp * badge.xNorm - 26.dp).coerceIn(6.dp, (wDp - 66.dp).coerceAtLeast(6.dp)),
+                        y = (hDp * badge.yNorm - 36.dp).coerceIn(minTagY, (hDp - 190.dp).coerceAtLeast(minTagY))
                     )
                 )
             }
@@ -190,8 +214,8 @@ fun HudOverlay(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(top = 10.dp)
-                .height(if (isCompactPortrait) 38.dp else 44.dp)
+                .padding(top = if (isCompactPortrait) 4.dp else 10.dp)
+                .height(if (isCompactPortrait) 34.dp else 44.dp)
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
@@ -243,11 +267,16 @@ fun HudOverlay(
             }
         }
 
-        // Top Row: Subtle Left Info Pills & Right Circular Radar Minimap + Pause/Sound Glowing Rings
+        // Top Row: Positioned cleanly BELOW timer ribbon on compact portrait so zero elements collide
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(
+                    start = if (isCompactPortrait) 8.dp else 12.dp,
+                    end = if (isCompactPortrait) 8.dp else 12.dp,
+                    top = if (isCompactPortrait) 42.dp else 8.dp,
+                    bottom = 4.dp
+                ),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
@@ -259,9 +288,9 @@ fun HudOverlay(
                 ) {
                     if (hud.mode == GameMode.RACE) {
                         val suffix = when (hud.racePosition) { 1 -> "ST"; 2 -> "ND"; 3 -> "RD"; else -> "TH" }
-                        HoloInfoPill("POS ${hud.racePosition}$suffix/${hud.totalRacers}", HoloTeal)
-                        HoloInfoPill("LAP ${hud.lap}/${hud.totalLaps}", PureWhite)
-                        HoloInfoPill(hud.difficulty.label, Color(hud.difficulty.accentHex))
+                        HoloInfoPill("POS ${hud.racePosition}$suffix/${hud.totalRacers}", HoloTeal, compact = isCompactPortrait)
+                        HoloInfoPill("LAP ${hud.lap}/${hud.totalLaps}", PureWhite, compact = isCompactPortrait)
+                        HoloInfoPill(hud.effectiveDifficulty.label, Color(hud.effectiveDifficulty.accentHex), compact = isCompactPortrait)
                     } else {
                         HoloInfoPill(hud.activeBiome.label.uppercase(), HoloTeal)
                         Row(
@@ -315,6 +344,11 @@ fun HudOverlay(
                                 .background(HoloGlassDark.copy(alpha = 0.45f))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         )
+                        if (hud.offTrack) {
+                            HoloInfoPill("OFF TRACK", HoloAmber, compact = isCompactPortrait)
+                        } else if (hud.understeerAlert) {
+                            HoloInfoPill("BRAKE!", HoloRed, compact = isCompactPortrait)
+                        }
                     }
                 }
                 if (hud.mode == GameMode.RACE) {
@@ -341,10 +375,14 @@ fun HudOverlay(
                 verticalAlignment = Alignment.Top
             ) {
                 if (hud.mode == GameMode.RACE) {
-                    val mapSize = if (isCompactPortrait) 86.dp else 110.dp
+                    val mapSize = when {
+                        isCompactPortrait -> 74.dp
+                        isShortLandscape -> 84.dp
+                        else -> 110.dp
+                    }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         HoloCircularMinimap(
                             hud = hud,
@@ -360,8 +398,8 @@ fun HudOverlay(
                             else -> "CHICANE"
                         }
                         val turnColor = when {
-                            hud.nextTurnSeverity >= 0.85f -> HoloRed
-                            hud.nextTurnSeverity >= 0.45f -> HoloAmber
+                            hud.nextTurnSeverity >= 0.85f -> Color(0xFFFF6B72)
+                            hud.nextTurnSeverity >= 0.45f -> Color(0xFFFFC847)
                             else -> HoloTeal
                         }
                         Text(
@@ -373,9 +411,9 @@ fun HudOverlay(
                             color = turnColor,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(HoloGlassDark.copy(alpha = 0.80f))
-                                .border(0.8.dp, turnColor.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                                .background(Color(0xE0071217))
+                                .border(0.9.dp, turnColor.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -408,11 +446,16 @@ fun HudOverlay(
         HoloTachometerCluster(
             hud = hud,
             isCompactPortrait = isCompactPortrait,
+            isShortLandscape = isShortLandscape,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(
-                    start = if (isCompactPortrait) 4.dp else 10.dp,
-                    bottom = if (isCompactPortrait) 88.dp else 102.dp
+                    start = if (isCompactPortrait) 2.dp else 10.dp,
+                    bottom = when {
+                        isCompactPortrait -> 84.dp
+                        isShortLandscape -> 76.dp
+                        else -> 102.dp
+                    }
                 )
         )
 
@@ -440,7 +483,7 @@ fun HudOverlay(
             exit = fadeOut() + scaleOut(targetScale = 1.05f),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 60.dp)
+                .padding(top = if (isCompactPortrait) 142.dp else 60.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -524,15 +567,68 @@ fun HudOverlay(
                 }
             }
 
-            // Bottom-Center: Clean Glowing Circular Camera Switch Button
-            GlowingActionCircle(
-                size = camBtnSize,
-                contentDesc = stringResource(R.string.label_camera),
-                testTag = "camera_button",
-                ringColor = HoloTeal,
-                onClick = onCycleCamera
+            // Bottom-Center: Camera Button + Optional Manual Shift Controls (48dp+ touch targets)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                drawCameraGlyph(PureWhite)
+                if (hud.manualTransmission) {
+                    if (isCompactPortrait) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            GlowingActionCircle(
+                                size = 48.dp,
+                                contentDesc = "Shift up gear",
+                                testTag = "shift_up_button",
+                                ringColor = if (hud.shiftHint > 0) HoloRed else HoloTeal,
+                                onClick = onShiftUp
+                            ) {
+                                drawTriangleArrow(pointingLeft = false, color = if (hud.shiftHint > 0) HoloRed else PureWhite)
+                            }
+                            GlowingActionCircle(
+                                size = 48.dp,
+                                contentDesc = "Shift down gear",
+                                testTag = "shift_down_button",
+                                ringColor = if (hud.shiftHint < 0) HoloAmber else HoloTeal,
+                                onClick = onShiftDown
+                            ) {
+                                drawTriangleArrow(pointingLeft = true, color = if (hud.shiftHint < 0) HoloAmber else PureWhite)
+                            }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlowingActionCircle(
+                                size = 48.dp,
+                                contentDesc = "Shift down gear",
+                                testTag = "shift_down_button",
+                                ringColor = if (hud.shiftHint < 0) HoloAmber else HoloTeal,
+                                onClick = onShiftDown
+                            ) {
+                                drawTriangleArrow(pointingLeft = true, color = if (hud.shiftHint < 0) HoloAmber else PureWhite)
+                            }
+                            GlowingActionCircle(
+                                size = 48.dp,
+                                contentDesc = "Shift up gear",
+                                testTag = "shift_up_button",
+                                ringColor = if (hud.shiftHint > 0) HoloRed else HoloTeal,
+                                onClick = onShiftUp
+                            ) {
+                                drawTriangleArrow(pointingLeft = false, color = if (hud.shiftHint > 0) HoloRed else PureWhite)
+                            }
+                        }
+                    }
+                }
+                GlowingActionCircle(
+                    size = camBtnSize,
+                    contentDesc = stringResource(R.string.label_camera),
+                    testTag = "camera_button",
+                    ringColor = HoloTeal,
+                    onClick = onCycleCamera
+                ) {
+                    drawCameraGlyph(PureWhite)
+                }
             }
 
             // Bottom-Right: Glowing NOS Boost Ring (+ Segmented Arc Meter) + Handbrake + Brake Pedal + Gas Pedal
@@ -645,12 +741,29 @@ fun HudOverlay(
 private fun HoloTachometerCluster(
     hud: GameHudState,
     isCompactPortrait: Boolean,
+    isShortLandscape: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val speedSize = if (isCompactPortrait) 74.dp else 88.dp
-    val miniSize = if (isCompactPortrait) 40.dp else 48.dp
-    val arcW = if (isCompactPortrait) 150.dp else 188.dp
-    val arcH = if (isCompactPortrait) 195.dp else 235.dp
+    val speedSize = when {
+        isCompactPortrait -> 54.dp
+        isShortLandscape -> 66.dp
+        else -> 88.dp
+    }
+    val miniSize = when {
+        isCompactPortrait -> 30.dp
+        isShortLandscape -> 36.dp
+        else -> 48.dp
+    }
+    val arcW = when {
+        isCompactPortrait -> 98.dp
+        isShortLandscape -> 136.dp
+        else -> 188.dp
+    }
+    val arcH = when {
+        isCompactPortrait -> 144.dp
+        isShortLandscape -> 162.dp
+        else -> 235.dp
+    }
     val smoothRpm by animateFloatAsState(
         targetValue = hud.rpmFraction.coerceIn(0f, 1f),
         animationSpec = spring(stiffness = 480f, dampingRatio = 0.8f),
@@ -729,7 +842,7 @@ private fun HoloTachometerCluster(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .offset(x = if (isCompactPortrait) 4.dp else 8.dp, y = (-36).dp)
+                .offset(x = if (isCompactPortrait) 2.dp else 8.dp, y = if (isCompactPortrait) (-30).dp else (-36).dp)
                 .size(speedSize),
             contentAlignment = Alignment.Center
         ) {
@@ -742,16 +855,16 @@ private fun HoloTachometerCluster(
                     fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontStyle = FontStyle.Italic,
-                    fontSize = if (isCompactPortrait) 22.sp else 27.sp,
+                    fontSize = if (isCompactPortrait) 18.sp else 27.sp,
                     color = if (hud.nitroActive) PureWhite else HoloTeal,
-                    lineHeight = 26.sp
+                    lineHeight = if (isCompactPortrait) 19.sp else 26.sp
                 )
                 Text(
                     text = "km/h",
                     fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.Medium,
                     fontStyle = FontStyle.Italic,
-                    fontSize = 9.sp,
+                    fontSize = if (isCompactPortrait) 8.sp else 9.sp,
                     color = PureWhite.copy(alpha = 0.9f)
                 )
             }
@@ -794,8 +907,8 @@ private fun HoloTachometerCluster(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .offset(x = if (isCompactPortrait) (-8).dp else (-10).dp, y = 2.dp)
-                .size(if (isCompactPortrait) 36.dp else 42.dp),
+                .offset(x = if (isCompactPortrait) (-6).dp else (-10).dp, y = 2.dp)
+                .size(if (isCompactPortrait) 30.dp else 42.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -806,7 +919,7 @@ private fun HoloTachometerCluster(
                 fontFamily = JetBrainsMonoFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontStyle = FontStyle.Italic,
-                fontSize = if (isCompactPortrait) 18.sp else 21.sp,
+                fontSize = if (isCompactPortrait) 15.sp else 21.sp,
                 color = HoloAmber
             )
         }
@@ -815,8 +928,8 @@ private fun HoloTachometerCluster(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .offset(x = if (isCompactPortrait) (-4).dp else (-8).dp, y = 4.dp)
-                .size(if (isCompactPortrait) 36.dp else 42.dp),
+                .offset(x = if (isCompactPortrait) (-4).dp else (-8).dp, y = 2.dp)
+                .size(if (isCompactPortrait) 30.dp else 42.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1058,32 +1171,29 @@ private fun RivalLeaderTag(
         2 -> HoloRed
         else -> PureWhite
     }
-    Box(modifier = modifier.size(width = 76.dp, height = 46.dp)) {
+    Box(modifier = modifier.size(width = 56.dp, height = 34.dp)) {
         // Slanted leader line pointing from tag bar corner straight down-left to car roof
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val lineStart = Offset(size.width * 0.14f, size.height * 0.96f)
-            val elbow = Offset(size.width * 0.42f, size.height * 0.42f)
-            val lineEnd = Offset(size.width * 0.95f, size.height * 0.42f)
-            drawLine(color = tagColor.copy(alpha = 0.85f), start = lineStart, end = elbow, strokeWidth = 2.dp.toPx())
-            drawLine(color = tagColor.copy(alpha = 0.85f), start = elbow, end = lineEnd, strokeWidth = 2.dp.toPx())
+            val lineStart = Offset(size.width * 0.28f, size.height * 0.96f)
+            val elbow = Offset(size.width * 0.44f, size.height * 0.48f)
+            val lineEnd = Offset(size.width * 0.94f, size.height * 0.48f)
+            drawLine(color = tagColor.copy(alpha = 0.85f), start = lineStart, end = elbow, strokeWidth = 1.6.dp.toPx())
+            drawLine(color = tagColor.copy(alpha = 0.85f), start = elbow, end = lineEnd, strokeWidth = 1.6.dp.toPx())
         }
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(end = 2.dp, top = 0.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color(0xC8091418), Color(0x66091418), Color.Transparent)
-                    )
-                )
-                .padding(horizontal = 6.dp, vertical = 1.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0xD9071014))
+                .border(0.75.dp, tagColor.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                .padding(horizontal = 5.dp, vertical = 1.dp)
         ) {
             Text(
                 text = "${badge.rank}$suffix",
                 fontFamily = JetBrainsMonoFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontStyle = FontStyle.Italic,
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 color = tagColor
             )
         }
@@ -1091,19 +1201,19 @@ private fun RivalLeaderTag(
 }
 
 @Composable
-private fun HoloInfoPill(text: String, accent: Color) {
+private fun HoloInfoPill(text: String, accent: Color, compact: Boolean = false) {
     Text(
         text = text,
         fontFamily = JetBrainsMonoFamily,
         fontWeight = FontWeight.Bold,
         fontStyle = FontStyle.Italic,
-        fontSize = 10.sp,
+        fontSize = if (compact) 8.5.sp else 10.sp,
         color = accent,
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(HoloGlassDark.copy(alpha = 0.72f))
+            .background(HoloGlassDark.copy(alpha = 0.78f))
             .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .padding(horizontal = if (compact) 5.5.dp else 8.dp, vertical = if (compact) 2.dp else 3.dp)
     )
 }
 

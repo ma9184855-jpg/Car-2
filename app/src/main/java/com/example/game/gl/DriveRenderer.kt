@@ -52,6 +52,7 @@ class DriveRenderer(
     private var uQuality = -1
     private var uTintColor = -1
     private var uTintAmount = -1
+    private var uTintPaintOnly = -1
     private var uBrakeGlow = -1
     private var uEmissiveBoost = -1
     private var uTime = -1
@@ -145,9 +146,10 @@ class DriveRenderer(
     private var lastTimeNs = 0L
     private var hudTimer = 0f
     private var smoothCamX = 0f
-    private var smoothCamY = 2.26f
-    private var smoothCamZ = 5.55f
+    private var smoothCamY = 2.65f
+    private var smoothCamZ = 7.2f
     private var smoothLookX = 0f
+    private var smoothCamRoll = 0f
     private var prevSpeedForCam = 0f
 
     // Reusable shadow draw record to batch soft elliptical contact shadows in one pass
@@ -281,7 +283,7 @@ class DriveRenderer(
         var lookX = engine.playerX
         var lookY = 0.96f
         var lookZ = -24f
-        var baseFov = if (aspect < 1.0f) 68f else 60f
+        var baseFov = if (aspect < 1.0f) 62f else 60f
 
         when {
             engine.phase == GamePhase.GARAGE -> {
@@ -307,18 +309,18 @@ class DriveRenderer(
                 baseFov = if (aspect < 1.0f) 58f else 48f
             }
             engine.cameraMode == CameraMode.CHASE -> {
-                // Closer, heroic, lower-slung chase angle so the sculpted hypercar rear commands the frame
-                val tx = engine.playerX * 0.92f
-                val targetZ = 5.55f + accelPullback * 0.72f
-                val targetY = 2.26f + (if (engine.isNitroFiring) -0.10f else 0f)
+                val isPortrait = aspect < 1.0f
+                val tx = engine.playerX * (if (isPortrait) 0.90f else 0.92f)
+                val targetZ = (if (isPortrait) 8.40f else 5.85f) + accelPullback * 0.55f
+                val targetY = (if (isPortrait) 3.12f else 2.38f) + (if (engine.isNitroFiring) -0.06f else 0f)
                 smoothCamX += (tx - smoothCamX) * (9.0f * dt).coerceAtMost(1f)
                 smoothCamY += (targetY - smoothCamY) * (7.8f * dt).coerceAtMost(1f)
                 smoothCamZ += (targetZ - smoothCamZ) * (6.8f * dt).coerceAtMost(1f)
-                val targetLookX = engine.playerX * 0.97f + engine.curveX * 1.1f
+                val targetLookX = engine.playerX * 0.96f + engine.curveX * 1.05f
                 smoothLookX += (targetLookX - smoothLookX) * (9.6f * dt).coerceAtMost(1f)
                 lookX = smoothLookX
-                lookY = 0.96f
-                lookZ = -26f
+                lookY = if (isPortrait) 0.65f else 0.92f
+                lookZ = if (isPortrait) -30f else -26f
             }
             engine.cameraMode == CameraMode.COCKPIT -> {
                 smoothCamX = engine.playerX
@@ -360,10 +362,30 @@ class DriveRenderer(
             }
         }
 
+        // Dynamic camera turn banking/roll & subtle RPM engine micro-vibration
+        val speedFactor01 = (engine.playerSpeedMs / 85f).coerceIn(0f, 1f)
+        val targetCamRoll = when (engine.phase) {
+            GamePhase.PLAYING -> when (engine.cameraMode) {
+                CameraMode.CHASE, CameraMode.FAR -> (-engine.curveX * 0.042f * speedFactor01 + engine.chassisRoll * 0.42f).coerceIn(-0.085f, 0.085f)
+                CameraMode.COCKPIT, CameraMode.HOOD -> (-engine.curveX * 0.028f * speedFactor01 + engine.chassisRoll * 0.30f).coerceIn(-0.055f, 0.055f)
+                CameraMode.LOW -> (-engine.curveX * 0.022f * speedFactor01).coerceIn(-0.04f, 0.04f)
+            }
+            else -> 0f
+        }
+        smoothCamRoll += (targetCamRoll - smoothCamRoll) * (6.5f * dt).coerceAtMost(1f)
+        val engineVibY = if (engine.phase == GamePhase.PLAYING && (engine.cameraMode == CameraMode.COCKPIT || engine.cameraMode == CameraMode.HOOD || engine.cameraMode == CameraMode.LOW)) {
+            sin(engine.worldTime * (42f + engine.rpm * 48f)) * (0.004f + engine.rpm * 0.006f)
+        } else 0f
+        val offTrackVib = if (engine.isOffTrack && engine.phase == GamePhase.PLAYING) {
+            sin(engine.worldTime * 72f) * 0.035f
+        } else 0f
+
         val camX = smoothCamX + shakeX
-        val camY = smoothCamY + shakeY
+        val camY = smoothCamY + shakeY + engineVibY + offTrackVib
         val camZ = smoothCamZ
         val fov = (baseFov + engine.fovKick).coerceIn(45f, 88f)
+        val upRollX = sin(smoothCamRoll)
+        val upRollY = cos(smoothCamRoll)
 
         // Compute billboard basis vectors directly from camera look vector
         var fx = lookX - camX; var fy = lookY - camY; var fz = lookZ - camZ
@@ -379,7 +401,7 @@ class DriveRenderer(
         camUpZ = camRightX * fy - camRightY * fx
 
         Mat4.perspective(projMat, fov, aspect, 0.35f, tier.drawDistance)
-        Mat4.lookAt(viewMat, camX, camY, camZ, lookX, lookY, lookZ, 0f, 1f, 0f)
+        Mat4.lookAt(viewMat, camX, camY, camZ, lookX, lookY, lookZ, upRollX, upRollY, 0f)
         Mat4.multiply(viewProjMat, projMat, viewMat)
 
         shadowCount = 0
@@ -428,6 +450,7 @@ class DriveRenderer(
         Mat4.identity(modelMat)
         GLES30.glUniformMatrix4fv(uModel, 1, false, modelMat, 0)
         GLES30.glUniform1f(uTintAmount, 0f)
+        GLES30.glUniform1f(uTintPaintOnly, 0f)
         roadMesh.draw()
 
         // Flanking Terrain / Shimmering Coastal Ocean
@@ -465,7 +488,8 @@ class DriveRenderer(
             drawPlayerVehicle()
         }
 
-        // 5. Soft elliptical car contact shadows (NO hard black boxes!)
+        // 5. Persistent rubber tire skid marks + soft elliptical car contact shadows
+        drawSkidMarks()
         drawSoftShadows()
 
         // 6. GPU Animated Exhaust Flames, Nitro Ground Streaks & Billboarded Particle VFX (ZERO cubes!)
@@ -571,7 +595,7 @@ class DriveRenderer(
         if (engine.currentLap == 1 && lapDist < 140f) {
             val bridge = startLightBridgeMesh ?: EnvironmentMeshFactory.buildStartLightBridge().also { startLightBridgeMesh = it }
             val bulb = signalLampMesh ?: EnvironmentMeshFactory.buildSignalLamp().also { signalLampMesh = it }
-            val gantryZ = lapDist - 70.0f
+            val gantryZ = lapDist - 92.0f
             Mat4.setTransform(modelMat, 0f, 0f, gantryZ)
             GLES30.glUniformMatrix4fv(uModel, 1, false, modelMat, 0)
             GLES30.glUniform1f(uTintAmount, 0f)
@@ -656,7 +680,7 @@ class DriveRenderer(
 
         pushShadow(engine.playerX, 0f, 2.55f, 5.25f, 0.60f)
 
-        // Chassis body with rich clearcoat paint (uTintAmount = 0.96 gives accurate vivid colors!)
+        // Chassis body with clearcoat-only paint tinting (preserves glass, carbon, vents, chrome exhausts, plates & halo taillights!)
         GLES30.glUniform3f(
             uTintColor,
             (car.colorR + flash).coerceAtMost(1f),
@@ -664,7 +688,8 @@ class DriveRenderer(
             (car.colorB * (1f - flash * 0.5f)).coerceAtLeast(0f)
         )
         GLES30.glUniform1f(uTintAmount, 0.96f)
-        GLES30.glUniform1f(uBrakeGlow, if (engine.isBraking) 2.4f else if (engine.blendedBiome.headlightStrength > 0.4f) 0.95f else 0.35f)
+        GLES30.glUniform1f(uTintPaintOnly, 1f)
+        GLES30.glUniform1f(uBrakeGlow, if (engine.isBraking) 2.2f else if (engine.blendedBiome.headlightStrength > 0.4f) 0.85f else 0.30f)
 
         Mat4.setTransform(
             playerChassisMat,
@@ -680,6 +705,7 @@ class DriveRenderer(
 
         // 4 spinning & steering wheels
         GLES30.glUniform1f(uTintAmount, 0f)
+        GLES30.glUniform1f(uTintPaintOnly, 0f)
         GLES30.glUniform1f(uBrakeGlow, 0f)
         drawWheel(engine.playerX, 0.36f + engine.wheelCompressionFL, -1.32f, -0.94f, engine.steerAngle, -engine.wheelSpinAngle)
         drawWheel(engine.playerX, 0.36f + engine.wheelCompressionFR, -1.32f, 0.94f, engine.steerAngle, -engine.wheelSpinAngle)
@@ -720,13 +746,15 @@ class DriveRenderer(
 
             GLES30.glUniform3f(uTintColor, col[0], col[1], col[2])
             GLES30.glUniform1f(uTintAmount, if (t.type == TrafficType.CRUISER) 0f else 0.92f)
-            GLES30.glUniform1f(uBrakeGlow, if (t.braking) 2.6f else if (engine.blendedBiome.headlightStrength > 0.4f) 0.9f else 0.25f)
+            GLES30.glUniform1f(uTintPaintOnly, if (t.type == TrafficType.CRUISER) 0f else 1f)
+            GLES30.glUniform1f(uBrakeGlow, if (t.braking) 2.3f else if (engine.blendedBiome.headlightStrength > 0.4f) 0.8f else 0.25f)
             Mat4.setTransform(modelMat, t.x, 0f, t.z, rotY = rotY)
             GLES30.glUniformMatrix4fv(uModel, 1, false, modelMat, 0)
             bodyMesh.draw()
 
-            if (t.z > -110f) {
+            if (t.z > -62f) {
                 GLES30.glUniform1f(uTintAmount, 0f)
+                GLES30.glUniform1f(uTintPaintOnly, 0f)
                 GLES30.glUniform1f(uBrakeGlow, 0f)
                 val wx = t.type.wheelX
                 val wf = t.type.wheelZFront
@@ -739,6 +767,7 @@ class DriveRenderer(
                 drawLocalWheel(wx, wr, spin)
             }
         }
+        GLES30.glUniform1f(uTintPaintOnly, 0f)
     }
 
     private fun drawRivals(drawDist: Float) {
@@ -753,14 +782,16 @@ class DriveRenderer(
 
             GLES30.glUniform3f(uTintColor, col[0], col[1], col[2])
             GLES30.glUniform1f(uTintAmount, 0.95f)
-            GLES30.glUniform1f(uBrakeGlow, if (r.braking) 2.8f else 0.65f)
+            GLES30.glUniform1f(uTintPaintOnly, 1f)
+            GLES30.glUniform1f(uBrakeGlow, if (r.braking) 2.4f else 0.55f)
             Mat4.setTransform(modelMat, r.x, 0f, relZ, rotY = r.steerVisual)
             GLES30.glUniformMatrix4fv(uModel, 1, false, modelMat, 0)
             val wingMesh = sportsWingMesh ?: VehicleMeshFactory.buildSportsCar(withWing = true, paint = neutralPaint).also { sportsWingMesh = it }
             wingMesh.draw()
 
-            if (relZ > -110f) {
+            if (relZ > -62f) {
                 GLES30.glUniform1f(uTintAmount, 0f)
+                GLES30.glUniform1f(uTintPaintOnly, 0f)
                 GLES30.glUniform1f(uBrakeGlow, 0f)
                 Mat4.setTransform(finalWheelMat, r.x, 0.36f, relZ, rotY = r.steerVisual)
                 val spin = -r.wheelAngle
@@ -770,6 +801,7 @@ class DriveRenderer(
                 drawLocalWheel(0.94f, 1.32f, spin)
             }
         }
+        GLES30.glUniform1f(uTintPaintOnly, 0f)
     }
 
     private fun drawLocalWheel(ox: Float, oz: Float, spinX: Float) {
@@ -778,6 +810,40 @@ class DriveRenderer(
         Mat4.setTransform(modelMat, wheelMat[12], wheelMat[13], wheelMat[14], rotX = spinX)
         GLES30.glUniformMatrix4fv(uModel, 1, false, modelMat, 0)
         wheelMesh.draw()
+    }
+
+    /** Persistent rubber tire skid marks curved smoothly onto the asphalt deck. */
+    private fun drawSkidMarks() {
+        var anyActive = false
+        for (sm in engine.skidMarks) {
+            if (sm.active) { anyActive = true; break }
+        }
+        if (!anyActive) return
+
+        particleShader.use()
+        GLES30.glBindVertexArray(particleQuadVao)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glDepthMask(false)
+
+        GLES30.glUniformMatrix4fv(ptViewProjLoc, 1, false, viewProjMat, 0)
+        GLES30.glUniform1f(ptCurveXLoc, engine.curveX)
+        GLES30.glUniform1f(ptCurveYLoc, engine.curveY)
+        GLES30.glUniform3f(ptRightLoc, 1f, 0f, 0f)
+        GLES30.glUniform3f(ptUpLoc, 0f, 0f, 1f)
+        GLES30.glUniform3f(ptColorLoc, 0.03f, 0.03f, 0.035f)
+        GLES30.glUniform1f(ptKindLoc, 3.0f)
+
+        for (sm in engine.skidMarks) {
+            if (!sm.active || sm.z < -150f || sm.z > 20f) continue
+            GLES30.glUniform3f(ptCenterLoc, sm.x, 0.022f, sm.z)
+            GLES30.glUniform2f(ptSizeLoc, 0.34f, sm.length)
+            GLES30.glUniform1f(ptAlphaLoc, sm.alpha)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
+
+        GLES30.glDepthMask(true)
+        GLES30.glDisable(GLES30.GL_BLEND)
     }
 
     /** Soft elliptical contact shadows rendered using the feathered particle shader (no hard rectangles). */
@@ -850,11 +916,21 @@ class DriveRenderer(
                 )
             }
         }
-        // Keep only the 4 closest rivals ahead (highest relZ, i.e. least negative) so 12-car screen stays uncluttered
-        engine.projectedRivalBadges = candidates
-            .sortedByDescending { it.first }
-            .take(4)
-            .map { it.second }
+        // Keep only the 3 closest rivals ahead & separate overlapping screen tags cleanly
+        val placed = mutableListOf<RivalScreenBadge>()
+        val topCandidates = candidates.sortedByDescending { it.first }.take(3)
+        for ((_, raw) in topCandidates) {
+            var yAdj = raw.yNorm
+            var xAdj = raw.xNorm
+            for (prev in placed) {
+                if (kotlin.math.abs(xAdj - prev.xNorm) < 0.17f && kotlin.math.abs(yAdj - prev.yNorm) < 0.06f) {
+                    yAdj = (prev.yNorm - 0.065f).coerceAtLeast(0.18f)
+                    xAdj = (xAdj + if (xAdj < 0.5f) -0.04f else 0.04f).coerceIn(0.08f, 0.88f)
+                }
+            }
+            placed.add(raw.copy(xNorm = xAdj, yNorm = yAdj))
+        }
+        engine.projectedRivalBadges = placed
     }
 
     /** Translucent plasma speed ribbons streaking behind player rear tires during active NOS. */
@@ -1046,6 +1122,7 @@ class DriveRenderer(
         uQuality = mainShader.uniformLocation("uQuality")
         uTintColor = mainShader.uniformLocation("uTintColor")
         uTintAmount = mainShader.uniformLocation("uTintAmount")
+        uTintPaintOnly = mainShader.uniformLocation("uTintPaintOnly")
         uBrakeGlow = mainShader.uniformLocation("uBrakeGlow")
         uEmissiveBoost = mainShader.uniformLocation("uEmissiveBoost")
         uTime = mainShader.uniformLocation("uTime")

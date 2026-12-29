@@ -114,6 +114,7 @@ uniform vec3 uPlayerPos;
 uniform float uQuality; // 0=Low, 1=Med, 2=High, 3=Ultra
 uniform vec3 uTintColor;
 uniform float uTintAmount;
+uniform float uTintPaintOnly;
 uniform float uBrakeGlow;
 uniform float uEmissiveBoost;
 uniform float uTime;
@@ -146,11 +147,13 @@ void main() {
     vec3 V = normalize(uCamPos - vWorldPos);
     vec3 L = normalize(uSunDir);
 
-    vec3 baseSrgb = mix(vColor, uTintColor, uTintAmount);
     float metallic = clamp(vMat.x, 0.0, 1.0);
     float roughness = clamp(vMat.y, 0.06, 1.0);
     float emissive = vMat.z;
     float surfId = vMat.w;
+    float isClearcoatPaint = step(4.5, surfId) * step(surfId, 5.5);
+    float effectiveTint = uTintAmount * mix(1.0, isClearcoatPaint, uTintPaintOnly);
+    vec3 baseSrgb = mix(vColor, uTintColor, effectiveTint);
 
     // Procedural surface detail (sharp at all distances, zero texture memory)
     if (surfId > 0.5 && surfId < 1.5) {
@@ -159,13 +162,13 @@ void main() {
         float wx = vWorldPos.x;
 
         if (uQuality >= 1.0) {
-            float grain = (hash21(floor(vec2(wx * 5.2, wz * 3.4))) - 0.5) * 0.042;
-            float micro = (hash21(floor(vec2(wx * 14.0, wz * 9.0))) - 0.5) * 0.018;
+            float grain = (hash21(floor(vec2(wx * 5.2, wz * 3.4))) - 0.5) * 0.036;
+            float micro = (uQuality >= 2.0) ? (hash21(floor(vec2(wx * 14.0, wz * 9.0))) - 0.5) * 0.015 : 0.0;
             // Subtle darker tire-rubber racing groove (safe squared term, never negative pow!)
             float gTerm = abs(wx) - 2.6;
-            float groove = exp(-(gTerm * gTerm) * 0.22) * 0.045;
-            baseSrgb += vec3(grain + micro - groove);
-            roughness = clamp(roughness + grain * 1.4 - groove * 1.8, 0.26, 0.90);
+            float groove = exp(-(gTerm * gTerm) * 0.22) * 0.038;
+            baseSrgb = clamp(baseSrgb + vec3(grain + micro - groove), vec3(0.06), vec3(1.0));
+            roughness = clamp(roughness + grain * 1.3 - groove * 1.6, 0.34, 0.92);
         }
 
         if (uIsRaceMode > 0.5) {
@@ -185,9 +188,11 @@ void main() {
             float innerLine = smoothstep(0.08, 0.03, abs(abs(wx) - 2.75)) * dash;
             baseSrgb = mix(baseSrgb, vec3(0.86, 0.89, 0.92), innerLine * 0.38);
 
-            // Subtle worn runoff strip between curb and barrier
+            // Subtle worn runoff strip between curb and barrier + guardrail contact Ambient Occlusion
             float runoff = smoothstep(9.4, 9.55, abs(wx));
             baseSrgb = mix(baseSrgb, vec3(0.24, 0.26, 0.29), runoff * 0.85);
+            float barrierAo = 1.0 - smoothstep(9.15, 10.05, abs(wx)) * 0.36;
+            baseSrgb *= barrierAo;
         } else {
             // Highway outer white lines at +-7.18m
             float outerLine = smoothstep(0.14, 0.06, abs(abs(wx) - 7.18));
@@ -241,19 +246,18 @@ void main() {
     vec3 groundLin = toLinear(uGroundAmbient);
     vec3 fogLin = toLinear(uFogColor);
 
-    // Three-point automotive lighting: warm golden horizon sun + cool teal-sky fill + crisp rim bounce
+    // Three-point automotive lighting: rich warm sun key + cool sky fill + grounded hemisphere ambient
     float hemi = N.y * 0.5 + 0.5;
-    vec3 ambientColor = mix(groundLin, mix(skyHorLin, skyZenLin, 0.45), hemi);
+    vec3 ambientColor = mix(groundLin, mix(skyHorLin, skyZenLin, 0.55), hemi);
 
     float ndl = max(dot(N, L), 0.0);
-    vec3 Lfill = normalize(vec3(-L.x * 0.65, 0.56, 0.78));
+    vec3 Lfill = normalize(vec3(-L.x * 0.65, 0.54, 0.78));
     float ndFill = max(dot(N, Lfill), 0.0);
-    vec3 fillLight = mix(skyHorLin, vec3(0.68, 0.96, 1.0), 0.58) * ndFill * 0.64;
+    vec3 fillLight = mix(skyHorLin, vec3(0.68, 0.90, 1.0), 0.42) * ndFill * 0.48;
 
-    float isClearcoatPaint = step(4.5, surfId) * step(surfId, 5.5);
     // Preserve rich vibrant pigment under automotive clearcoat instead of crushing diffuse with metallic!
-    float diffuseKeep = mix(1.0 - metallic * 0.58, 0.96, isClearcoatPaint);
-    vec3 totalIrradiance = sunColLin * ndl * 1.66 + fillLight * 1.24 + ambientColor * 1.08;
+    float diffuseKeep = mix(1.0 - metallic * 0.56, 0.94, isClearcoatPaint);
+    vec3 totalIrradiance = sunColLin * ndl * 1.20 + fillLight + ambientColor * 0.78;
     vec3 diffuse = baseColor * diffuseKeep * totalIrradiance;
 
     // Specular (GGX-inspired lobe)
@@ -271,23 +275,23 @@ void main() {
     // Secondary soft clearcoat fill sheen so curved hoods & rear bumpers catch studio/sky highlights
     vec3 H2 = normalize(Lfill + V);
     float ndh2 = clamp(dot(N, H2), 0.0001, 1.0);
-    float coatSpec = pow(ndh2, 42.0) * isClearcoatPaint * 0.36;
-    specular += mix(skyHorLin, vec3(1.0), 0.6) * coatSpec;
+    float coatSpec = pow(ndh2, 46.0) * isClearcoatPaint * 0.28;
+    specular += mix(skyHorLin, vec3(1.0), 0.55) * coatSpec;
 
     // Sky reflection sheen on clearcoat cars and sunlit/damp asphalt
     vec3 R = reflect(-V, N);
     float skyReflFactor = clamp(R.y * 0.55 + 0.45, 0.0, 1.0);
-    vec3 envRefl = mix(skyHorLin * 0.85, skyZenLin, skyReflFactor);
+    vec3 envRefl = mix(skyHorLin * 0.72, skyZenLin, skyReflFactor);
     float isRoadSurf = step(0.5, surfId) * step(surfId, 1.5);
-    float reflBase = mix((1.0 - roughness) * mix(0.20, 0.72, metallic), 0.76, isClearcoatPaint);
-    reflBase = mix(reflBase, 0.24, isRoadSurf * step(1.0, uQuality));
-    float reflStrength = reflBase * (0.18 + 0.82 * fresnel);
+    float reflBase = mix((1.0 - roughness) * mix(0.18, 0.68, metallic), 0.62, isClearcoatPaint);
+    reflBase = mix(reflBase, 0.14, isRoadSurf * step(1.0, uQuality));
+    float reflStrength = reflBase * (0.16 + 0.84 * fresnel);
     if (isRoadSurf > 0.5 && uQuality >= 1.0) {
-        // Grazing Fresnel road sheen reflecting sky & golden sun shimmer
-        float roadSheen = pow(max(1.0 - ndv, 0.0001), 3.6);
-        float sunTrack = pow(max(dot(R, L), 0.0001), 26.0);
-        reflStrength = max(reflStrength, roadSheen * 0.26);
-        envRefl += sunColLin * sunTrack * 0.58 * (0.35 + 0.65 * roadSheen);
+        // Controlled grazing Fresnel road sheen reflecting sky & golden sun shimmer
+        float roadSheen = pow(max(1.0 - ndv, 0.0001), 4.2);
+        float sunTrack = pow(max(dot(R, L), 0.0001), 34.0);
+        reflStrength = max(reflStrength, roadSheen * 0.15);
+        envRefl += sunColLin * sunTrack * 0.34 * (0.30 + 0.70 * roadSheen);
     }
     if (uQuality < 1.0) {
         reflStrength *= 0.42;
@@ -331,19 +335,19 @@ void main() {
         color += mix(skyHorLin, vec3(0.95, 0.98, 1.0), 0.5) * rim * 0.28;
     }
 
-    // Soft exponential-squared atmospheric fog with Mie forward golden-hour sun scattering
+    // Soft exponential-squared atmospheric fog with subtle Mie forward sun scattering
     vec3 viewDirToFrag = normalize(vWorldPos - uCamPos);
     float sunAlign = max(dot(viewDirToFrag, L), 0.0001);
-    float mieScatter = pow(sunAlign, 6.0) * 0.36;
-    vec3 scatterFog = mix(fogLin, sunColLin * 1.12, mieScatter);
+    float mieScatter = pow(sunAlign, 8.0) * 0.20;
+    vec3 scatterFog = mix(fogLin, sunColLin * 0.96, mieScatter);
 
     float dist = length(vWorldPos - uCamPos);
     float fTerm = max(dist * uFogDensity, 0.0);
     float fogFactor = clamp(1.0 - exp(-(fTerm * fTerm)), 0.0, 1.0);
     color = mix(color, scatterFog, fogFactor);
 
-    // Bright daylight exposure + ACES filmic tone map + linear -> sRGB gamma encoding
-    color = acesFilm(color * 1.40);
+    // Balanced daylight cinematic exposure + ACES filmic tone map + linear -> sRGB gamma encoding
+    color = acesFilm(color * 0.98);
     color = pow(max(color, vec3(0.0001)), vec3(1.0 / 2.2));
 
     fragColor = vec4(color, 1.0);
@@ -390,27 +394,27 @@ void main() {
     vec3 sky = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.34, h));
     sky = mix(sky, uSkyZenith, smoothstep(0.28, 0.88, h));
 
-    // Luminous wide sunrise horizon glow band matching the crisp teal-to-gold sky aesthetic
+    // Controlled sunrise horizon glow band & soft sun disc higher above horizon so lane stays crystal clear
     vec2 dir = vec2((vUv.x - 0.5) * uAspect, vUv.y - 0.36 + uPitchOffset * 0.4);
-    vec2 sunPos = vec2(uSunDir.x * 0.42 * uAspect, clamp(uSunDir.y * 0.46, 0.04, 0.38));
+    vec2 sunPos = vec2(uSunDir.x * 0.46 * uAspect, clamp(uSunDir.y * 0.58, 0.14, 0.48));
     float d = length(dir - sunPos);
-    float halo = exp(-d * 3.1) * 0.56;
-    float wideBand = exp(-abs(vUv.y - 0.38 + uPitchOffset * 0.25) * 6.5) * (1.0 - uStarIntensity * 0.85) * 0.24;
-    float disc = smoothstep(0.082, 0.048, d) * 1.08;
+    float halo = exp(-d * 4.8) * 0.22;
+    float wideBand = exp(-abs(vUv.y - 0.38 + uPitchOffset * 0.25) * 8.5) * (1.0 - uStarIntensity * 0.85) * 0.08;
+    float disc = smoothstep(0.044, 0.024, d) * 0.48;
     // Soft diagonal atmospheric sun god-ray shafts radiating outward
     vec2 rayDelta = dir - sunPos;
     float rayAng = atan(rayDelta.y, rayDelta.x);
     float rayWave = 0.5 + 0.5 * sin(rayAng * 9.0 + uTime * 0.08);
     float rayWave2 = 0.5 + 0.5 * cos(rayAng * 15.0 - uTime * 0.05);
-    float shafts = (rayWave * 0.6 + rayWave2 * 0.4) * exp(-d * 2.2) * smoothstep(0.03, 0.16, d) * (1.0 - uStarIntensity * 0.92) * 0.14;
-    sky += uSunColor * (halo + wideBand + disc + shafts);
+    float shafts = (rayWave * 0.6 + rayWave2 * 0.4) * exp(-d * 3.2) * smoothstep(0.03, 0.14, d) * (1.0 - uStarIntensity * 0.92) * 0.055;
+    sky = clamp(sky + uSunColor * (halo + wideBand + disc + shafts), vec3(0.0), vec3(1.0));
 
     // Crisp airy stylized horizontal cloud streaks glowing in warm sunlight
-    float cloudBand = smoothstep(0.16, 0.36, h) * (1.0 - smoothstep(0.42, 0.72, h));
+    float cloudBand = smoothstep(0.18, 0.38, h) * (1.0 - smoothstep(0.45, 0.74, h));
     float c1 = sin((vUv.x * 8.2 + uTime * 0.012)) * sin((vUv.y * 19.0));
     float c2 = sin((vUv.x * 15.0 - uTime * 0.008) + 1.5) * cos((vUv.y * 28.0));
-    float cloud = smoothstep(0.22, 0.82, c1 * 0.55 + c2 * 0.45) * cloudBand * (1.0 - uStarIntensity * 0.75);
-    sky = mix(sky, mix(uSkyHorizon, vec3(1.0, 0.99, 0.90), 0.62), cloud * 0.32);
+    float cloud = smoothstep(0.24, 0.82, c1 * 0.55 + c2 * 0.45) * cloudBand * (1.0 - uStarIntensity * 0.75);
+    sky = mix(sky, mix(uSkyHorizon, vec3(0.98, 0.96, 0.88), 0.45), cloud * 0.28);
 
     // Starfield in night metropolis biome
     if (uStarIntensity > 0.05 && h > 0.18) {
