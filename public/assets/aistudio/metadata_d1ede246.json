@@ -1,0 +1,7 @@
+{
+  "name": "INFINITE DRIVE 3D",
+  "description": "Realistic 3D endless highway traffic driving simulation with Rapier 4-wheel raycast vehicle physics, intelligent traffic AI, and five procedural biomes.",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

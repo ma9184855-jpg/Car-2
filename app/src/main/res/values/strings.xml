@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Infinite Drive 3D</string>
+    <string name="title_infinite">INFINITE</string>
+    <string name="title_drive_3d">DRIVE 3D</string>
+    <string name="subtitle_tagline">ENDLESS HIGHWAY SIMULATOR</string>
+    <string name="action_drive">DRIVE</string>
+    <string name="action_resume">RESUME</string>
+    <string name="action_restart">RESTART</string>
+    <string name="action_drive_again">DRIVE AGAIN</string>
+    <string name="action_garage">GARAGE</string>
+    <string name="label_score">SCORE</string>
+    <string name="label_distance">DIST</string>
+    <string name="label_best">BEST</string>
+    <string name="label_top_speed">TOP SPEED</string>
+    <string name="label_near_misses">NEAR MISSES</string>
+    <string name="label_kmh">KM/H</string>
+    <string name="label_nitro">NITRO</string>
+    <string name="label_gas">GAS</string>
+    <string name="label_brake">BRK</string>
+    <string name="label_biome">BIOME</string>
+    <string name="label_traffic">TRAFFIC</string>
+    <string name="label_controls">CONTROLS</string>
+    <string name="label_graphics">GRAPHICS</string>
+    <string name="label_paused">PAUSED</string>
+    <string name="label_wrecked">WRECKED</string>
+    <string name="label_new_record">NEW RECORD</string>
+    <string name="label_near_miss_toast">NEAR MISS</string>
+    <string name="label_one_way">1-WAY</string>
+    <string name="label_two_way">2-WAY</string>
+    <string name="label_ctrl_buttons">BUTTONS</string>
+    <string name="label_ctrl_wheel">WHEEL</string>
+    <string name="label_ctrl_tilt">TILT</string>
+    <string name="label_steer_left">Steer left</string>
+    <string name="label_steer_right">Steer right</string>
+    <string name="label_steering_wheel">Steering wheel</string>
+    <string name="label_pause">Pause game</string>
+    <string name="label_camera">Switch camera view</string>
+    <string name="label_audio">Toggle audio</string>
+</resources>

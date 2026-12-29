@@ -1,0 +1,6 @@
+{
+  "name": "Infinite Drive 3D",
+  "description": "Native Android OpenGL ES 3.0 endless highway driving simulator with 4-wheel suspension physics, intelligent traffic AI, five procedural biomes, adaptive graphics, and procedural audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
